@@ -1,0 +1,35 @@
+name: Requirements Quality Check
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  validate-requirement:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Title Prefix and Description
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const title = issue.title || "";
+            const body = issue.body || "";
+
+            const validPrefixes = ["[NEED]", "[FEAT]", "[UC]", "[BUG]", "[CR]"];
+            const hasValidPrefix = validPrefixes.some(p => title.startsWith(p));
+            const hasEnoughContent = body.trim().length >= 30;
+
+            if (!hasValidPrefix || !hasEnoughContent) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `⚠️ **Cảnh báo chất lượng yêu cầu (Automated Check):**\n- Tiền tố tiêu đề hợp lệ (\`[NEED]\`, \`[FEAT]\`, \`[UC]\`, \`[BUG]\`, \`[CR]\`): ${hasValidPrefix ? "✅ Đạt" : "❌ Thiếu"}\n- Nội dung đặc tả tối thiểu 30 ký tự: ${hasEnoughContent ? "✅ Đạt" : "❌ Quá ngắn"}`
+              });
+            } else {
+              core.info("✅ Yêu cầu đạt chuẩn định dạng RE.");
+            }
